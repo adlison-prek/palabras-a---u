@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vocales - Bolita y Palito</title>
+
+<style>
+body {
+    font-family: 'Arial Rounded MT Bold', 'Helvetica', sans-serif;
+    text-align: center;
+    background: linear-gradient(#bde7ff, #f4fbff);
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    overflow: hidden;
+}
+
+/* PANTALLA DE INICIO REESTABLECIDA */
+#pantalla-inicio {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: #bde7ff;
+    z-index: 2000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.card-instrucciones {
+    background: white;
+    padding: 30px;
+    border-radius: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    max-width: 80%;
+}
+
+#juego {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+#barra {
+    width: 80%;
+    height: 12px;
+    background: #eee;
+    border-radius: 20px;
+    margin-bottom: 15px;
+    overflow: hidden;
+}
+
+#progreso {
+    height: 100%;
+    width: 0%;
+    background: #6bd66b;
+    transition: width 0.5s;
+}
+
+#imagen img {
+    max-height: 160px;
+    max-width: 220px;
+    background: white;
+    padding: 10px;
+    border-radius: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+#palabra {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 25px 0;
+    min-height: 80px;
+}
+
+.letra-display {
+    font-size: 60px;
+    font-weight: bold;
+    display: inline-block;
+}
+
+.vacio {
+    width: 75px;
+    height: 75px;
+    background: #fff;
+    border: 3px dashed #999;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.vacio.correcto {
+    border: 3px solid #28a745;
+    background: #d4edda;
+    color: #28a745;
+    font-size: 60px;
+}
+
+.vacio.incorrecto {
+    border-color: #dc3545;
+    background: #f8d7da;
+}
+
+.contenedor-letras {
+    display: flex;
+    gap: 30px;
+    height: 100px;
+    align-items: center;
+}
+
+.letra-boton {
+    font-size: 60px;
+    width: 90px;
+    height: 90px;
+    line-height: 90px;
+    border-radius: 20px;
+    cursor: grab;
+    background: white;
+    box-shadow: 0 6px #ccc;
+    touch-action: none;
+    position: relative;
+    z-index: 100;
+}
+
+.a { background: #ffb3b3; }
+.u { background: #b3d9ff; }
+
+#final { display: none; font-size: 24px; }
+
+button {
+    font-size: 22px;
+    padding: 15px 40px;
+    border-radius: 50px;
+    border: none;
+    background: #6bd66b;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 5px #4cae4c;
+}
+
+button:active { transform: translateY(3px); box-shadow: 0 2px #4cae4c; }
+</style>
+</head>
+
+<body>
+
+<div id="pantalla-inicio">
+    <div class="card-instrucciones">
+        <h2>¿Cómo jugar? 💡</h2>
+        <p style="font-size: 18px; line-height: 1.6;">
+            1. Mira la imagen.<br>
+            2. Arrastra la vocal <b>a</b> o <b>u</b>.<br>
+            3. Ponla en el cuadro correcto.
+        </p>
+        <button onclick="iniciarJuego()">¡Empezar!</button>
+    </div>
+</div>
+
+<div id="juego">
+    <div id="barra"><div id="progreso"></div></div>
+    <div id="imagen"></div>
+    <div id="palabra"></div>
+
+    <div class="contenedor-letras">
+        <div class="letra-boton a" id="vocal-a">a</div>
+        <div class="letra-boton u" id="vocal-u">u</div>
+    </div>
+
+    <div id="final">
+        🏆 ¡Increíble!<br><br>
+        <button onclick="location.reload()">Jugar de nuevo</button>
+    </div>
+</div>
+
+<script>
+let palabrasBase = [
+    {imagen:"https://fundaciondelcorazon.com/images/stories/corazon-facil/impulso-vital/uvas.jpg", palabra:"uva"},
+    {imagen:"https://png.pngtree.com/png-vector/20250416/ourmid/pngtree-cartoon-christmas-angel-wing-png-image_16030537.png", palabra:"ala"},
+    {imagen:"https://img.freepik.com/vector-premium/cuna-bebe-ducha-clipart-dibujos-animados-colores_576561-23420.jpg?semt=ais_hybrid&w=740&q=80", palabra:"cuna"},
+    {imagen:"https://i.pinimg.com/736x/af/69/00/af6900759ca4c289f844f992ee868e98.jpg", palabra:"burbuja"},
+    {imagen:"https://img.freepik.com/vector-gratis/utensilios-cocina-cuchara-pegatina-sobre-fondo-blanco_1308-67037.jpg", palabra:"cuchara"},
+    {imagen:"https://media.istockphoto.com/id/1413478772/es/vector/divertida-ilustraci%C3%B3n-de-dibujos-animados-de-una-cucaracha.jpg?s=612x612&w=0&k=20&c=0IZ9zOxVUXv3E8b-3o0Hf6ewZ1UPoNEeyAamuzVBrBo=", palabra:"cucaracha"},
+    {imagen:"https://www.dole.com/sites/default/files/styles/1024w768h-80/public/media/2025-01/apple.png?itok=1ScM-8ko-m1bunmsc", palabra:"manzana"},
+    {imagen:"https://d2evkimvhatqav.cloudfront.net/images/bottled-water-poured-glass-37392749.jpg?v=1594930560", palabra:"agua"}
+];
+
+let indice = 0;
+let focalLetra = null;
+let mouseX = 0, mouseY = 0;
+
+// Se baraja al cargar pero no se muestra hasta presionar el botón
+palabrasBase.sort(() => Math.random() - 0.5);
+
+function iniciarJuego() {
+    document.getElementById('pantalla-inicio').style.display = 'none';
+    mostrarPalabra();
+}
+
+function mostrarPalabra() {
+    let objeto = palabrasBase[indice];
+    document.getElementById("imagen").innerHTML = `<img src="${objeto.imagen}">`;
+    let contenedor = document.getElementById("palabra");
+    
+    // Ajuste dinámico de tamaño según longitud
+    let numLetras = objeto.palabra.length;
+    let fontSize = numLetras > 7 ? 40 : 60;
+    let boxSize = numLetras > 7 ? 50 : 75;
+
+    let html = "";
+    for (let letra of objeto.palabra) {
+        if (letra === "a" || letra === "u") {
+            html += `<div class="vacio" data-meta="${letra}" style="width:${boxSize}px; height:${boxSize}px;"></div>`;
+        } else {
+            html += `<div class="letra-display" style="font-size:${fontSize}px;">${letra}</div>`;
+        }
+    }
+    contenedor.innerHTML = html;
+    document.getElementById("progreso").style.width = (indice / palabrasBase.length * 100) + "%";
+}
+
+// LOGICA DE MOVIMIENTO HIBRIDA
+function moverElemento(e) {
+    if (!focalLetra) return;
+    e.preventDefault();
+    let x, y;
+    if (e.type.includes('touch')) {
+        x = e.touches[0].clientX; y = e.touches[0].clientY;
+    } else {
+        x = e.clientX; y = e.clientY;
+    }
+    mouseX = x; mouseY = y;
+    focalLetra.style.position = "fixed";
+    focalLetra.style.left = (x - 45) + "px";
+    focalLetra.style.top = (y - 45) + "px";
+}
+
+function soltarElemento(e) {
+    if (!focalLetra) return;
+    
+    let vacios = document.querySelectorAll('.vacio');
+    let encajado = false;
+
+    vacios.forEach(cuadro => {
+        let rect = cuadro.getBoundingClientRect();
+        if (mouseX > rect.left && mouseX < rect.right && mouseY > rect.top && mouseY < rect.bottom) {
+            validar(cuadro, focalLetra.innerHTML);
+            encajado = true;
+        }
+    });
+
+    focalLetra.style.position = "relative";
+    focalLetra.style.left = "0";
+    focalLetra.style.top = "0";
+    focalLetra.style.zIndex = "10";
+    focalLetra = null;
+}
+
+document.querySelectorAll(".letra-boton").forEach(boton => {
+    boton.onmousedown = (e) => { focalLetra = boton; focalLetra.style.zIndex = "1000"; };
+    boton.ontouchstart = (e) => { focalLetra = boton; focalLetra.style.zIndex = "1000"; };
+});
+
+window.onmousemove = moverElemento;
+window.ontouchmove = moverElemento;
+window.onmouseup = soltarElemento;
+window.ontouchend = soltarElemento;
+
+function validar(cuadro, letra) {
+    let correcta = cuadro.getAttribute('data-meta');
+    if (letra === correcta) {
+        cuadro.innerHTML = letra;
+        cuadro.className = "vacio correcto letra-display";
+        cuadro.style.fontSize = (cuadro.offsetHeight * 0.8) + "px";
+        verificarSiguiente();
+    } else {
+        cuadro.classList.add("incorrecto");
+        setTimeout(() => cuadro.classList.remove("incorrecto"), 400);
+    }
+}
+
+function verificarSiguiente() {
+    let vacios = document.querySelectorAll(".vacio");
+    let listos = Array.from(vacios).every(v => v.innerHTML !== "");
+    if (listos) {
+        setTimeout(() => {
+            indice++;
+            if (indice < palabrasBase.length) {
+                mostrarPalabra();
+            } else {
+                document.getElementById("progreso").style.width = "100%";
+                document.getElementById("imagen").style.display = "none";
+                document.getElementById("palabra").style.display = "none";
+                document.querySelector(".contenedor-letras").style.display = "none";
+                document.getElementById("final").style.display = "block";
+            }
+        }, 800);
+    }
+}
+</script>
+
+</body>
+</html>
